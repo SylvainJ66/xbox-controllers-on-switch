@@ -126,12 +126,12 @@ the controllers over Bluetooth and maps their buttons. Core 0 runs
 [TinyUSB](https://github.com/hathach/tinyusb), which presents 4 HID
 interfaces to the Switch, one per player.
 
-![Inside the firmware: the radio feeds core 1, core 1 writes into one shared slot, core 0 reads it and sends a report per player over USB](docs/firmware.svg)
+![Inside the firmware: the radio feeds core 1, core 1 writes each controller into its own player slot, core 0 sends each player its own report over USB](docs/firmware.svg)
 
 ## Known issues
 
-- When two controllers send input at the same instant, one input can be
-  lost. A button can then stay pressed until it is pressed again.
+- Input lag can appear suddenly on one controller. Restarting the
+  controller does not clear it. Unplug the Pico W and plug it in again.
 - The Pico W keeps trying to connect to nearby Bluetooth mice and
   keyboards.
 - The Pico W forgets its pairings each time it restarts.
