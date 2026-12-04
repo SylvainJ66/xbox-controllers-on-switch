@@ -121,8 +121,8 @@ cat /dev/ttyACM0
 
 Every 5 seconds the log prints, for each controller, the number of
 Bluetooth reports received and the longest gap between two reports. It
-also prints the delay from Bluetooth to USB and whether the Pico W is
-searching for new controllers.
+also prints the delay from Bluetooth reception until the host reads the
+report, and whether the Pico W is searching for new controllers.
 
 Use the debug build on a computer only. It has not been tested on the
 Switch.
@@ -136,6 +136,27 @@ the controllers over Bluetooth and maps their buttons. Core 0 runs
 interfaces to the Switch, one per player.
 
 ![Inside the firmware: the radio feeds core 1, core 1 writes each controller into its own player slot, core 0 sends each player its own report over USB](docs/firmware.svg)
+
+## Latency
+
+The firmware keeps the delay it adds as small as possible:
+
+- It sends a report to the Switch only when the controller state changes,
+  so a new input never waits behind an older report.
+- It does not search for new controllers while one is connected, because
+  the search takes radio time from the connected controllers.
+- Its stick dead zone only filters noise at rest. Games apply their own.
+
+Measured on a PC with the debug build and two controllers:
+
+| Step | Time |
+| --- | --- |
+| Xbox controller to Pico W, between two reports | 7.6 ms (about 132 reports per second) |
+| Pico W, from Bluetooth reception to USB read by the host | 0.7 ms on average, 1.2 ms at most in most 5 s windows |
+
+The report rate is the limit of the Xbox controller over Bluetooth.
+Requesting a faster Bluetooth poll did not raise it. The end-to-end delay
+on the Switch, from button to screen, has not been measured yet.
 
 ## Known issues
 
