@@ -54,6 +54,10 @@ The Pico W LED is on while at least one controller is connected.
 Controllers reconnect when you turn them on again. If one does not, press
 its pair button.
 
+The Pico W searches for new controllers only while no controller is
+connected, because searching slows down the connected ones. If a new
+controller does not pair, turn off the other controllers first.
+
 ### Button layout
 
 Buttons follow their position on the controller, not their letter:
@@ -115,6 +119,11 @@ Linux:
 cat /dev/ttyACM0
 ```
 
+Every 5 seconds the log prints, for each controller, the number of
+Bluetooth reports received and the longest gap between two reports. It
+also prints the delay from Bluetooth to USB and whether the Pico W is
+searching for new controllers.
+
 Use the debug build on a computer only. It has not been tested on the
 Switch.
 
@@ -130,10 +139,8 @@ interfaces to the Switch, one per player.
 
 ## Known issues
 
-- Input lag can appear suddenly on one controller. Restarting the
-  controller does not clear it. Unplug the Pico W and plug it in again.
-- The Pico W keeps trying to connect to nearby Bluetooth mice and
-  keyboards.
+- While no controller is connected, the Pico W tries to connect to
+  nearby Bluetooth mice and keyboards.
 - The Pico W forgets its pairings each time it restarts.
 
 ## Credits
