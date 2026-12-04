@@ -65,11 +65,27 @@ tud_hid_descriptor_report_cb(uint8_t instance)
 // Configuration Descriptor
 //--------------------------------------------------------------------+
 
-enum { ITF_NUM_HID1, ITF_NUM_HID2, ITF_NUM_HID3, ITF_NUM_HID4, ITF_NUM_TOTAL };
+enum {
+	ITF_NUM_HID1,
+	ITF_NUM_HID2,
+	ITF_NUM_HID3,
+	ITF_NUM_HID4,
+#ifdef USB_LOG
+	ITF_NUM_CDC,
+	ITF_NUM_CDC_DATA,
+#endif
+	ITF_NUM_TOTAL
+};
+
+#ifdef USB_LOG
+#define USB_LOG_DESC_LEN TUD_CDC_DESC_LEN
+#else
+#define USB_LOG_DESC_LEN 0
+#endif
 
 #define CONFIG_TOTAL_LEN                                                       \
 	(TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_DESC_LEN +           \
-	 TUD_HID_DESC_LEN + TUD_HID_DESC_LEN)
+	 TUD_HID_DESC_LEN + TUD_HID_DESC_LEN + USB_LOG_DESC_LEN)
 
 #define EPNUM_HID1 0x81
 #define EPNUM_HID2 0x82
@@ -113,7 +129,11 @@ uint8_t const desc_configuration[] = {
 	                   sizeof(switch_report_descriptor),
 	                   EPNUM_HID4,
 	                   CFG_TUD_HID_EP_BUFSIZE,
-	                   1)
+	                   1),
+#ifdef USB_LOG
+	// Interface number, string index, EP notification address and size, EP data address (out, in) and size
+	TUD_CDC_DESCRIPTOR(ITF_NUM_CDC, 0, 0x85, 8, 0x06, 0x86, 64),
+#endif
 };
 
 // Invoked when received GET CONFIGURATION DESCRIPTOR

@@ -48,6 +48,11 @@ target_link_libraries(PicoSwitchWGA
 
 add_subdirectory(bluepad32/src/components/bluepad32 libbluepad32)
 
+option(USB_LOG "Add a USB serial port that carries the firmware logs" OFF)
+if(USB_LOG)
+    target_compile_definitions(PicoSwitchWGA PRIVATE USB_LOG=1)
+endif()
+
 pico_enable_stdio_usb(PicoSwitchWGA 0)
 pico_enable_stdio_uart(PicoSwitchWGA 0)
 

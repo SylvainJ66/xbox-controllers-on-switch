@@ -10,6 +10,7 @@
 #include <pico/async_context.h>
 
 #include "report.h"
+#include "usb_log.h"
 #include "SwitchDescriptors.h"
 
 void
@@ -41,6 +42,7 @@ usb_core_task()
 		get_global_gamepad_report(&r);
 
 		tud_task();
+		usb_log_task();
 		if (tud_suspended()) {
 			tud_remote_wakeup();
 			continue;
