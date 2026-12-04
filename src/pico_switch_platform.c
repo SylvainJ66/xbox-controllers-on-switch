@@ -19,7 +19,8 @@
 #error "Pico W must use BLUEPAD32_PLATFORM_CUSTOM"
 #endif
 
-#define AXIS_DEADZONE 0xa
+// Only filters stick noise at rest. Games apply their own dead zone.
+#define AXIS_DEADZONE 0x3
 
 // Declarations
 static void trigger_event_on_gamepad(uni_hid_device_t *d);

@@ -8,10 +8,21 @@
 #include <pico/cyw43_arch.h>
 #include <pico/multicore.h>
 #include <pico/async_context.h>
+#include <string.h>
 
 #include "report.h"
 #include "usb_log.h"
 #include "SwitchDescriptors.h"
+
+#ifdef USB_LOG
+void
+tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_t len)
+{
+	(void) report;
+	(void) len;
+	usb_log_report_delivered(instance);
+}
+#endif
 
 void
 usb_core_task()
@@ -38,9 +49,19 @@ usb_core_task()
 		sleep_ms(100);
 	}
 
+	// Last report queued per player. A report is queued only when it
+	// changes: a queued report waits for the next host poll, so queuing
+	// unchanged reports would make every new input wait one extra poll.
+	SwitchOutReport queued[PLAYER_COUNT];
+	bool queued_valid[PLAYER_COUNT] = {false};
+
 	while (1) {
 		tud_task();
 		usb_log_task();
+		if (!tud_mounted()) {
+			memset(queued_valid, 0, sizeof(queued_valid));
+			continue;
+		}
 		if (tud_suspended()) {
 			tud_remote_wakeup();
 			continue;
@@ -51,7 +72,13 @@ usb_core_task()
 				continue;
 			}
 			get_global_gamepad_report(player, &r);
+			if (queued_valid[player] &&
+			    memcmp(&queued[player], &r.report, sizeof(r.report)) == 0) {
+				continue;
+			}
 			tud_hid_n_report(player, 0, &r.report, sizeof(r.report));
+			queued[player] = r.report;
+			queued_valid[player] = true;
 #ifdef USB_LOG
 			usb_log_report_sent(player, r.bt_time_us);
 #endif

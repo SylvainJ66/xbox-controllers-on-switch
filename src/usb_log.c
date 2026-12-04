@@ -35,15 +35,24 @@ usb_log_init(void)
 
 struct usb_log_stats usb_log_stats;
 
+// Bluetooth reception time of the report queued for each player, until the
+// host reads it.
+static uint64_t queued_bt_time_us[4];
+
 void
 usb_log_report_sent(uint8_t player, uint64_t bt_time_us)
 {
-	// Count each controller report once, on its first send.
-	static uint64_t last_bt_time_us[4];
-	if (bt_time_us == 0 || bt_time_us == last_bt_time_us[player]) {
+	queued_bt_time_us[player] = bt_time_us;
+}
+
+void
+usb_log_report_delivered(uint8_t player)
+{
+	uint64_t bt_time_us = queued_bt_time_us[player];
+	queued_bt_time_us[player] = 0;
+	if (bt_time_us == 0) {
 		return;
 	}
-	last_bt_time_us[player] = bt_time_us;
 	uint32_t delay = time_us_64() - bt_time_us;
 	usb_log_stats.usb_sends++;
 	usb_log_stats.sum_bt_to_usb_us += delay;
@@ -62,7 +71,7 @@ print_stats(void)
 	next_print_us = now + 5000000;
 	uint32_t sends = usb_log_stats.usb_sends;
 	printf("[%u ms] stats 5s: bt reports p1 %u p2 %u, max bt gap p1 %u ms p2 %u ms, "
-	       "usb sends %u, bt->usb avg %u us max %u us, max lock wait %u us, scanning %d\n",
+	       "usb reads %u, bt->usb read avg %u us max %u us, max lock wait %u us, scanning %d\n",
 	       (uint32_t) (now / 1000), usb_log_stats.bt_reports[0], usb_log_stats.bt_reports[1],
 	       usb_log_stats.max_bt_gap_us[0] / 1000, usb_log_stats.max_bt_gap_us[1] / 1000, sends,
 	       sends ? (uint32_t) (usb_log_stats.sum_bt_to_usb_us / sends) : 0,

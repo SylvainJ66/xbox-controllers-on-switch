@@ -23,6 +23,7 @@ extern struct usb_log_stats usb_log_stats;
 void usb_log_hci_init(void);
 int usb_log_is_scanning(void);
 void usb_log_report_sent(uint8_t player, uint64_t bt_time_us);
+void usb_log_report_delivered(uint8_t player);
 #endif
 
 #endif
