@@ -5,6 +5,8 @@ with Xbox Wireless controllers. The controllers connect to the Pico W over
 Bluetooth, and the Pico W plugs into the Switch over USB as a wired
 controller. One Pico W handles up to 4 controllers.
 
+![Two Xbox controllers connect to a Pico W over Bluetooth, and the Pico W connects to the Switch dock over USB](docs/overview.svg)
+
 This project is a fork of
 [PicoSwitch-WirelessGamepadAdapter](https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter)
 by Juan Muñoz.
@@ -115,6 +117,16 @@ cat /dev/ttyACM0
 
 Use the debug build on a computer only. It has not been tested on the
 Switch.
+
+## How it works
+
+The RP2040 on the Pico W has two cores. Core 1 runs
+[Bluepad32](https://github.com/ricardoquesada/bluepad32), which receives
+the controllers over Bluetooth and maps their buttons. Core 0 runs
+[TinyUSB](https://github.com/hathach/tinyusb), which presents 4 HID
+interfaces to the Switch, one per player.
+
+![Inside the firmware: the radio feeds core 1, core 1 writes into one shared slot, core 0 reads it and sends a report per player over USB](docs/firmware.svg)
 
 ## Known issues
 
