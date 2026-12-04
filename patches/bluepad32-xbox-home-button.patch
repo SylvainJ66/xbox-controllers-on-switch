@@ -1,0 +1,37 @@
+diff --git a/src/components/bluepad32/parser/uni_hid_parser_xboxone.c b/src/components/bluepad32/parser/uni_hid_parser_xboxone.c
+index cc4a38d..3a6fc4c 100644
+--- a/src/components/bluepad32/parser/uni_hid_parser_xboxone.c
++++ b/src/components/bluepad32/parser/uni_hid_parser_xboxone.c
+@@ -110,6 +110,9 @@ typedef struct xboxone_instance_s {
+     uint8_t rumble_weak_magnitude;
+     uint8_t rumble_strong_magnitude;
+ 
++    // Firmware v4.8 sends the Xbox button as Consumer "AC Home" in its own
++    // report. Every report resets the state, so keep the button here.
++    bool ac_home_pressed;
+ } xboxone_instance_t;
+ _Static_assert(sizeof(xboxone_instance_t) < HID_DEVICE_MAX_PARSER_DATA, "Xbox one instance too big");
+ 
+@@ -177,6 +180,8 @@ void uni_hid_parser_xboxone_init_report(uni_hid_device_t* d) {
+     memset(ctl, 0, sizeof(*ctl));
+ 
+     ctl->klass = UNI_CONTROLLER_CLASS_GAMEPAD;
++    if (get_xboxone_instance(d)->ac_home_pressed)
++        ctl->gamepad.misc_buttons |= MISC_BUTTON_SYSTEM;
+ }
+ 
+ void uni_hid_parser_xboxone_parse_usage(uni_hid_device_t* d,
+@@ -481,6 +486,13 @@ static void parse_usage_firmware_v4_v5(uni_hid_device_t* d,
+                     if (value)
+                         ctl->gamepad.misc_buttons |= MISC_BUTTON_SELECT;
+                     break;
++                case HID_USAGE_AC_HOME:  // Xbox button in v4.8
++                    ins->ac_home_pressed = value != 0;
++                    if (value)
++                        ctl->gamepad.misc_buttons |= MISC_BUTTON_SYSTEM;
++                    else
++                        ctl->gamepad.misc_buttons &= ~MISC_BUTTON_SYSTEM;
++                    break;
+                 case HID_USAGE_ASSIGN_SELECTION:
+                 case HID_USAGE_ORDER_MOVIE:
+                 case HID_USAGE_MEDIA_SELECT_SECURITY:

@@ -244,6 +244,14 @@ static void pico_switch_platform_on_controller_data(uni_hid_device_t* d, uni_con
 	uint8_t idx = uni_hid_device_get_idx_for_instance(d);
 
 	gp = &ctl->gamepad;
+#ifdef USB_LOG
+	static uint8_t last_misc_buttons[CONFIG_BLUEPAD32_MAX_DEVICES];
+	if (gp->misc_buttons != last_misc_buttons[idx]) {
+		printf("[%u ms] controller %d: misc buttons 0x%02x\n",
+		       to_ms_since_boot(get_absolute_time()), idx, gp->misc_buttons);
+		last_misc_buttons[idx] = gp->misc_buttons;
+	}
+#endif
 	fill_gamepad_report(idx, gp);
 	idx_r.idx = idx;
 	idx_r.report = report[idx];

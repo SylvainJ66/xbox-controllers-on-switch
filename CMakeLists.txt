@@ -46,6 +46,22 @@ target_link_libraries(PicoSwitchWGA
     pico_multicore
 )
 
+# Patches for Bluepad32. Each one is applied once, at configure time.
+foreach(PATCH bluepad32-xbox-home-button.patch)
+    set(PATCH_FILE ${CMAKE_CURRENT_SOURCE_DIR}/patches/${PATCH})
+    execute_process(COMMAND git apply --reverse --check ${PATCH_FILE}
+                    WORKING_DIRECTORY ${BLUEPAD32_ROOT}
+                    RESULT_VARIABLE PATCH_NOT_APPLIED OUTPUT_QUIET ERROR_QUIET)
+    if(PATCH_NOT_APPLIED)
+        execute_process(COMMAND git apply ${PATCH_FILE}
+                        WORKING_DIRECTORY ${BLUEPAD32_ROOT}
+                        RESULT_VARIABLE PATCH_FAILED)
+        if(PATCH_FAILED)
+            message(FATAL_ERROR "Cannot apply ${PATCH} to Bluepad32")
+        endif()
+    endif()
+endforeach()
+
 add_subdirectory(bluepad32/src/components/bluepad32 libbluepad32)
 
 option(USB_LOG "Add a USB serial port that carries the firmware logs" OFF)
