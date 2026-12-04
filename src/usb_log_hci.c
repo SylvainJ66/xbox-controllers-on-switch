@@ -7,6 +7,7 @@
 #include <btstack.h>
 #include <pico/stdlib.h>
 #include <stdio.h>
+#include <uni.h>
 
 static btstack_packet_callback_registration_t hci_event_registration;
 
@@ -38,6 +39,12 @@ usb_log_hci_init(void)
 {
 	hci_event_registration.callback = &hci_event_handler;
 	hci_add_event_handler(&hci_event_registration);
+}
+
+int
+usb_log_is_scanning(void)
+{
+	return uni_bt_is_scanning();
 }
 
 #endif

@@ -207,6 +207,32 @@ static void pico_switch_platform_on_init_complete(void) {
 	logi("BLUEPAD: ready to fill reports");
 }
 
+// Counts ready controllers, leaving out "leaving" when it is disconnecting.
+static uint8_t
+count_ready_controllers(const uni_hid_device_t *leaving)
+{
+	uint8_t ready = 0;
+	for (int i = 0; i < CONFIG_BLUEPAD32_MAX_DEVICES; i++) {
+		uni_hid_device_t *device = uni_hid_device_get_instance_for_idx(i);
+		if (device && device != leaving &&
+		    uni_bt_conn_get_state(&device->conn) == UNI_BT_CONN_STATE_DEVICE_READY)
+			ready++;
+	}
+	return ready;
+}
+
+// Scanning for new devices shares the radio with the connected controllers
+// and delays their input. Paired controllers reconnect on their own, so scan
+// only while no controller is connected.
+static void
+update_scanning(uint8_t ready_controllers)
+{
+	if (ready_controllers == 0)
+		uni_bt_start_scanning_and_autoconnect_unsafe();
+	else
+		uni_bt_stop_scanning_unsafe();
+}
+
 static void pico_switch_platform_on_device_connected(uni_hid_device_t* d) {
     logi("my_platform: device connected: %p\n", d);
 }
@@ -225,14 +251,16 @@ static void pico_switch_platform_on_device_disconnected(uni_hid_device_t* d) {
 		idx_r.report = report[i];
 		set_global_gamepad_report(&idx_r);
 	}
-	connected_controllers--;
+	connected_controllers = count_ready_controllers(d);
+	update_scanning(connected_controllers);
 	set_led_status();
 }
 
 static uni_error_t pico_switch_platform_on_device_ready(uni_hid_device_t* d) {
     logi("my_platform: device ready: %p\n", d);
 
-	connected_controllers++;
+	connected_controllers = count_ready_controllers(NULL) + 1;
+	update_scanning(connected_controllers);
 	set_led_status();
     return UNI_ERROR_SUCCESS;
 }
@@ -252,12 +280,12 @@ static void pico_switch_platform_on_controller_data(uni_hid_device_t* d, uni_con
 	gp = &ctl->gamepad;
 	idx_r.bt_time_us = time_us_64();
 #ifdef USB_LOG
-	static uint64_t last_bt_time_us;
-	uint32_t gap = idx_r.bt_time_us - last_bt_time_us;
-	if (last_bt_time_us != 0 && gap > usb_log_stats.max_bt_gap_us)
-		usb_log_stats.max_bt_gap_us = gap;
-	last_bt_time_us = idx_r.bt_time_us;
-	usb_log_stats.bt_reports++;
+	static uint64_t last_bt_time_us[PLAYER_COUNT];
+	uint32_t gap = idx_r.bt_time_us - last_bt_time_us[idx];
+	if (last_bt_time_us[idx] != 0 && gap > usb_log_stats.max_bt_gap_us[idx])
+		usb_log_stats.max_bt_gap_us[idx] = gap;
+	last_bt_time_us[idx] = idx_r.bt_time_us;
+	usb_log_stats.bt_reports[idx]++;
 	static uint8_t last_misc_buttons[CONFIG_BLUEPAD32_MAX_DEVICES];
 	if (gp->misc_buttons != last_misc_buttons[idx]) {
 		printf("[%u ms] controller %d: misc buttons 0x%02x\n",

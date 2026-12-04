@@ -61,12 +61,12 @@ print_stats(void)
 	}
 	next_print_us = now + 5000000;
 	uint32_t sends = usb_log_stats.usb_sends;
-	printf("[%u ms] stats 5s: bt reports %u, usb sends %u, bt->usb avg %u us max %u us, "
-	       "max bt gap %u ms, max lock wait %u us\n",
-	       (uint32_t) (now / 1000), usb_log_stats.bt_reports, sends,
+	printf("[%u ms] stats 5s: bt reports p1 %u p2 %u, max bt gap p1 %u ms p2 %u ms, "
+	       "usb sends %u, bt->usb avg %u us max %u us, max lock wait %u us, scanning %d\n",
+	       (uint32_t) (now / 1000), usb_log_stats.bt_reports[0], usb_log_stats.bt_reports[1],
+	       usb_log_stats.max_bt_gap_us[0] / 1000, usb_log_stats.max_bt_gap_us[1] / 1000, sends,
 	       sends ? (uint32_t) (usb_log_stats.sum_bt_to_usb_us / sends) : 0,
-	       usb_log_stats.max_bt_to_usb_us, usb_log_stats.max_bt_gap_us / 1000,
-	       usb_log_stats.max_lock_wait_us);
+	       usb_log_stats.max_bt_to_usb_us, usb_log_stats.max_lock_wait_us, usb_log_is_scanning());
 	usb_log_stats = (struct usb_log_stats){0};
 }
 
