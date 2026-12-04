@@ -1,59 +1,141 @@
-# PicoSwitch-WirelessGamepadAdapter
-Use any bluetooth gamepad on your Nintendo Switch with a Raspberry Pi Pico W.
+# xbox-controllers-on-switch
 
-[List of supported controllers](https://bluepad32.readthedocs.io/en/latest/supported_gamepads/)
+Firmware for a Raspberry Pi Pico W that lets you play on a Nintendo Switch
+with Xbox Wireless controllers. The controllers connect to the Pico W over
+Bluetooth, and the Pico W plugs into the Switch over USB as a wired
+controller. One Pico W handles up to 4 controllers.
 
-This project is possible thanks to [Bluepad32](https://github.com/ricardoquesada/bluepad32) and [TinyUSB](https://github.com/hathach/tinyusb).
+This project is a fork of
+[PicoSwitch-WirelessGamepadAdapter](https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter)
+by Juan Muñoz.
 
-https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter/assets/62400508/e1148028-f1f3-4d5b-980a-72534b42acf7
+## Compatibility
 
-Multiple gamepads support (4 max)
+| Item | Status |
+| --- | --- |
+| Nintendo Switch (original model) | Tested, two players |
+| Nintendo Switch 2 | Not supported |
+| Xbox Wireless Controller, Bluetooth Classic (firmware 4.8) | Tested |
+| Other Bluetooth gamepads | Not tested. See the [Bluepad32 list](https://bluepad32.readthedocs.io/en/latest/supported_gamepads/) |
 
-https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter/assets/62400508/247b4c35-10f9-402a-9c81-fd966c905dd6
+The original Xbox One controller (model 1537) has no Bluetooth and cannot
+be used.
 
-## Installing
-1. Download latest `.uf2` file from [releases](https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter/releases).
-2. Plug Pico on PC while holding the bootsel button.
-3. A folder will appear, drag and drop the `.uf2` file inside it.
-   ![image](https://github.com/juan518munoz/PicoSwitch-WirelessGamepadAdapter/assets/62400508/9185e9d4-0b41-44cb-83b8-f706c67d144c)
+## What you need
 
-## Building
-1. Install Make, CMake (at least version 3.13), and GCC cross compiler
-   ```bash
-   sudo apt-get install make cmake gdb-arm-none-eabi gcc-arm-none-eabi build-essential
-   ```
-2. (Optional) Install [Pico SDK](https://github.com/raspberrypi/pico-sdk) and set `PICO_SDK_PATH` environment variable to the SDK path. Not using the SDK will download it automatically for each build.
-3. Update submodules
-   ```bash
-   make update
-   ```
-4. Build
-   ```bash
-   make build
-   ```
-5. Flash!
-   ```bash
-   make flash
-   ```
-   This `make` command will only work on OSes where the mounted pico drive is located in `/media/${USER}/RPI-RP2`. If this is not the case, you can manually copy the `.uf2` file located inside the `build` directory to the pico drive.
+- A Raspberry Pi Pico W. A Pico without wireless cannot run this firmware.
+- A USB cable that carries data.
+- A free USB-A port on the Switch dock, or a USB-C to USB-A adapter to play
+  in handheld mode.
 
-#### Other `make` commands:
-- `clean` - Clean build directory.
-- `flash_nuke` - Flash the pico with `flash_nuke.uf2` which will erase the flash memory. This is useful when the pico is stuck in a boot loop.
-- `all` - `build` and `flash`.
-- `format` - Format the code using `clang-format`. This requires `clang-format` to be installed.
-- `debug` - Start _minicom_ to debug the pico. This requires `minicom` to be installed and uart debugging.
+## Install
 
-## Development roadmap
-- [x] Bluetooth connection.
-- [x] Basic button mapping.
-- [x] Complete button mapping.
-- [x] Support multiple gamepads at once (needs better testing).
-- [x] Update Bluepad32 to latest version.
-- [ ] Support other platforms.
+1. Build the firmware. See [Build](#build).
+2. Hold the BOOTSEL button on the Pico W and connect it to your computer.
+3. Release the button. A drive named `RPI-RP2` appears.
+4. Copy `build/PicoSwitchWGA.uf2` to the `RPI-RP2` drive. The Pico W
+   restarts with the new firmware.
 
-## Acknowledgements
-- [ricardoquesada](https://github.com/ricardoquesada) - maker of [Bluepad32](https://github.com/ricardoquesada/bluepad32)
-- [hathach](https://github.com/hathach) creator of [TinyUSB](https://github.com/hathach/tinyusb)
-- [splork](https://github.com/aveao/splork) and [retro-pico-switch](https://github.com/DavidPagels/retro-pico-switch) - for the hid descriptors and TinyUsb usage examples.
+## Play
 
+1. Connect the Pico W to the Switch.
+2. Press the pair button on top of the first Xbox controller until the Xbox
+   logo flashes quickly. The logo stays on when the controller is connected.
+3. Wait until the first controller works, then pair the second one. If you
+   turn on both controllers at the same time, the Pico W can reject the
+   second one.
+4. On the Switch, open **Controllers** > **Change Grip/Order** to check
+   that each controller has its own player number.
+
+The Pico W LED is on while at least one controller is connected.
+
+Controllers reconnect when you turn them on again. If one does not, press
+its pair button.
+
+### Button layout
+
+Buttons follow their position on the controller, not their letter:
+
+| Xbox | Switch |
+| --- | --- |
+| A (bottom) | B |
+| B (right) | A |
+| X (left) | Y |
+| Y (top) | X |
+| LB / RB | L / R |
+| LT / RT | ZL / ZR |
+| Left / right stick press | Left / right stick press |
+| View / Menu | − / + |
+| Xbox button | Home |
+| Share (Series controllers) | Capture |
+
+## Build
+
+The build needs:
+
+- [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+  `arm-none-eabi`, tested with 14.2.
+- CMake 3.13 or later, and Ninja.
+- [Pico SDK](https://github.com/raspberrypi/pico-sdk) 2.2.0, with its
+  submodules. Pico SDK 2.1.1 fails to build its `pioasm` tool with recent
+  host compilers.
+
+Fetch the Bluepad32 submodule:
+
+```sh
+git submodule update --init --recursive
+```
+
+Build:
+
+```sh
+export PICO_SDK_PATH=/path/to/pico-sdk
+cmake -S . -B build -G Ninja -DPICO_BOARD=pico_w
+ninja -C build
+```
+
+The firmware is `build/PicoSwitchWGA.uf2`.
+
+### Debug logs
+
+A debug build adds a USB serial port that prints the Bluetooth and USB
+logs:
+
+```sh
+cmake -S . -B build-log -G Ninja -DPICO_BOARD=pico_w -DUSB_LOG=ON
+ninja -C build-log
+```
+
+Connect the Pico W running this build to a computer and read the port. On
+Linux:
+
+```sh
+cat /dev/ttyACM0
+```
+
+Use the debug build on a computer only. It has not been tested on the
+Switch.
+
+## Known issues
+
+- When two controllers send input at the same instant, one input can be
+  lost. A button can then stay pressed until it is pressed again.
+- The Pico W keeps trying to connect to nearby Bluetooth mice and
+  keyboards.
+- The Pico W forgets its pairings each time it restarts.
+
+## Credits
+
+- [Juan Muñoz](https://github.com/juan518munoz), author of
+  PicoSwitch-WirelessGamepadAdapter.
+- [Bluepad32](https://github.com/ricardoquesada/bluepad32) by Ricardo
+  Quesada, for Bluetooth controller support.
+- [TinyUSB](https://github.com/hathach/tinyusb) by Ha Thach, for the USB
+  device stack.
+- [splork](https://github.com/aveao/splork) and
+  [retro-pico-switch](https://github.com/DavidPagels/retro-pico-switch), for
+  the Switch HID descriptors.
+
+## License
+
+[Apache License 2.0](LICENSE).
