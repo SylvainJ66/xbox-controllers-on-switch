@@ -11,6 +11,7 @@
 #include "uni_log.h"
 #include "usb.h"
 #include "report.h"
+#include "usb_log.h"
 #include "SwitchDescriptors.h"
 
 // Sanity check
@@ -185,6 +186,9 @@ static void pico_switch_platform_init(int argc, const char** argv) {
 
 static void pico_switch_platform_on_init_complete(void) {
     logi("my_platform: on_init_complete()\n");
+#ifdef USB_LOG
+    usb_log_hci_init();
+#endif
 
     // Safe to call "unsafe" functions since they are called from BT thread
 
@@ -201,7 +205,6 @@ static void pico_switch_platform_on_init_complete(void) {
     cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 0);
 
 	logi("BLUEPAD: ready to fill reports");
-	multicore_fifo_push_blocking(0); // signal other core to start reading
 }
 
 static void pico_switch_platform_on_device_connected(uni_hid_device_t* d) {
@@ -241,10 +244,20 @@ static void pico_switch_platform_on_controller_data(uni_hid_device_t* d, uni_con
 	}
 
 	uni_gamepad_t *gp;
-	uint8_t idx = uni_hid_device_get_idx_for_instance(d);
+	int idx = uni_hid_device_get_idx_for_instance(d);
+	if (idx < 0 || idx >= PLAYER_COUNT) {
+		return;
+	}
 
 	gp = &ctl->gamepad;
+	idx_r.bt_time_us = time_us_64();
 #ifdef USB_LOG
+	static uint64_t last_bt_time_us;
+	uint32_t gap = idx_r.bt_time_us - last_bt_time_us;
+	if (last_bt_time_us != 0 && gap > usb_log_stats.max_bt_gap_us)
+		usb_log_stats.max_bt_gap_us = gap;
+	last_bt_time_us = idx_r.bt_time_us;
+	usb_log_stats.bt_reports++;
 	static uint8_t last_misc_buttons[CONFIG_BLUEPAD32_MAX_DEVICES];
 	if (gp->misc_buttons != last_misc_buttons[idx]) {
 		printf("[%u ms] controller %d: misc buttons 0x%02x\n",

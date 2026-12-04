@@ -30,7 +30,7 @@ usb_core_task()
 	// send empty reports while bluepad32 is still not set
 	uint8_t runs =
 	        50;  // run for at least 5 seconds sending empty reports, garanteeing host will see the device
-	while (multicore_fifo_get_status() & 1 == 0 || runs > 0) {
+	while (runs > 0) {
 		if (tud_hid_n_ready(r.idx)) {
 			tud_hid_n_report(r.idx, 0, &r.report, sizeof(r.report));
 		}
@@ -39,8 +39,6 @@ usb_core_task()
 	}
 
 	while (1) {
-		get_global_gamepad_report(&r);
-
 		tud_task();
 		usb_log_task();
 		if (tud_suspended()) {
@@ -48,8 +46,15 @@ usb_core_task()
 			continue;
 		}
 
-		if (tud_hid_n_ready(r.idx)) {
-			tud_hid_n_report(r.idx, 0, &r.report, sizeof(r.report));
+		for (uint8_t player = 0; player < PLAYER_COUNT; player++) {
+			if (!tud_hid_n_ready(player)) {
+				continue;
+			}
+			get_global_gamepad_report(player, &r);
+			tud_hid_n_report(player, 0, &r.report, sizeof(r.report));
+#ifdef USB_LOG
+			usb_log_report_sent(player, r.bt_time_us);
+#endif
 		}
 	}
 }

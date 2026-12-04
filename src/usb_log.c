@@ -33,9 +33,47 @@ usb_log_init(void)
 	stdio_set_driver_enabled(&queue_driver, true);
 }
 
+struct usb_log_stats usb_log_stats;
+
+void
+usb_log_report_sent(uint8_t player, uint64_t bt_time_us)
+{
+	// Count each controller report once, on its first send.
+	static uint64_t last_bt_time_us[4];
+	if (bt_time_us == 0 || bt_time_us == last_bt_time_us[player]) {
+		return;
+	}
+	last_bt_time_us[player] = bt_time_us;
+	uint32_t delay = time_us_64() - bt_time_us;
+	usb_log_stats.usb_sends++;
+	usb_log_stats.sum_bt_to_usb_us += delay;
+	if (delay > usb_log_stats.max_bt_to_usb_us)
+		usb_log_stats.max_bt_to_usb_us = delay;
+}
+
+static void
+print_stats(void)
+{
+	static uint64_t next_print_us;
+	uint64_t now = time_us_64();
+	if (now < next_print_us) {
+		return;
+	}
+	next_print_us = now + 5000000;
+	uint32_t sends = usb_log_stats.usb_sends;
+	printf("[%u ms] stats 5s: bt reports %u, usb sends %u, bt->usb avg %u us max %u us, "
+	       "max bt gap %u ms, max lock wait %u us\n",
+	       (uint32_t) (now / 1000), usb_log_stats.bt_reports, sends,
+	       sends ? (uint32_t) (usb_log_stats.sum_bt_to_usb_us / sends) : 0,
+	       usb_log_stats.max_bt_to_usb_us, usb_log_stats.max_bt_gap_us / 1000,
+	       usb_log_stats.max_lock_wait_us);
+	usb_log_stats = (struct usb_log_stats){0};
+}
+
 void
 usb_log_task(void)
 {
+	print_stats();
 	if (!tud_cdc_connected()) {
 		return;
 	}

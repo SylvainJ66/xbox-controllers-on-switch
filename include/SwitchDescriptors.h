@@ -65,6 +65,7 @@ typedef struct
 typedef struct {
     uint8_t idx;
     SwitchOutReport report;
+    uint64_t bt_time_us;  // when core 1 received the controller report
 } SwitchIdxOutReport;
 
 static const uint8_t switch_string_language[] = {0x09, 0x04};

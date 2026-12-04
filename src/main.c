@@ -7,6 +7,7 @@
 
 #include "sdkconfig.h"
 #include "usb.h"
+#include "report.h"
 #include "usb_log.h"
 
 // Sanity check
@@ -43,6 +44,7 @@ main()
 {
 	stdio_init_all();
 	usb_log_init();
+	report_init();
 
 	multicore_launch_core1(bluepad_core_task);
 	usb_core_task();
